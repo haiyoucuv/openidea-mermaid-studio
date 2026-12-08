@@ -1,0 +1,10 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant App
+    participant API
+
+    User->>App: Request
+    App->>API: POST /v1/action
+    API-->>App: 200 OK
+    App-->>User: Render Result

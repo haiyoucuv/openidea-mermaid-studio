@@ -2,16 +2,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Code2,
   Columns2,
   Download,
   Eye,
   Globe,
   Maximize2,
+  Monitor,
   Pencil,
   RotateCcw,
   Save,
+  Search,
   Sparkles,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -42,6 +46,22 @@ type LayoutMode = "split" | "preview" | "code";
 type CanvasBg = "dots" | "clean" | "checker";
 
 const DEFAULT_SCRATCHPAD = MERMAID_TEMPLATES[0].code;
+const FLOW_DIRS = ["LR", "TD", "RL", "BT"] as const;
+const FLOW_DIR_RE = /^(\s*(?:flowchart|graph)\s+)(LR|TD|TB|RL|BT)\b/m;
+
+function detectFlowDirection(source: string): string | null {
+  const m = source.match(FLOW_DIR_RE);
+  if (!m) return null;
+  return m[2] === "TB" ? "TD" : m[2];
+}
+
+function cycleFlowDirection(source: string): string {
+  const current = detectFlowDirection(source);
+  if (!current) return source;
+  const idx = FLOW_DIRS.indexOf(current as (typeof FLOW_DIRS)[number]);
+  const next = FLOW_DIRS[(idx + 1) % FLOW_DIRS.length];
+  return source.replace(FLOW_DIR_RE, `$1${next}`);
+}
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -60,6 +80,11 @@ export function App() {
   const [theme, setTheme] = useState<MermaidThemeName>("auto");
   const [look, setLook] = useState<MermaidLook>("classic");
   const [canvasBg, setCanvasBg] = useState<CanvasBg>("dots");
+  const [pngScale, setPngScale] = useState<1 | 2 | 3>(2);
+  const [presentMode, setPresentMode] = useState(false);
+
+  const [nodeSearch, setNodeSearch] = useState("");
+  const [matchCount, setMatchCount] = useState(0);
 
   const [svgMarkup, setSvgMarkup] = useState("");
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -87,16 +112,26 @@ export function App() {
     subscribeTheme(setHostDark);
   }, []);
 
+  useEffect(() => {
+    if (!presentMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPresentMode(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [presentMode]);
+
   const mdBlocks = useMemo<MarkdownMermaidBlock[]>(() => {
     if (docMode !== "markdown") return [];
     return extractMermaidBlocks(rawDocText);
   }, [docMode, rawDocText]);
 
-  // Connect to OpenIDEA host document API (if opened as a custom editor)
+  // Connect to OpenIDEA host document API (in native `layout = "split"`, left side is OpenIDEA's own editor!)
   useEffect(() => {
     const api = getBridge();
     if (!api?.document) {
       setDocMode("scratchpad");
+      setLayout("split");
       return;
     }
 
@@ -108,6 +143,9 @@ export function App() {
       const safeName = name || "diagram.mmd";
       setFileName(safeName);
       document.title = safeName;
+      // OpenIDEA already displays its native code editor on the left in `layout = "split"`,
+      // so default our right pane to pure Preview (user can still toggle Split/Code anytime).
+      setLayout("preview");
 
       const ext = getExtension(safeName);
       if (ext === "md" || ext === "markdown") {
@@ -132,12 +170,16 @@ export function App() {
         if (cancelled) return;
         if (!doc || (doc.name === undefined && doc.text === undefined)) {
           setDocMode("scratchpad");
+          setLayout("split");
           return;
         }
         applyHostDocument(doc.name, doc.text ?? "", doc.version ?? 0, Boolean(doc.readOnly));
       })
       .catch(() => {
-        if (!cancelled) setDocMode("scratchpad");
+        if (!cancelled) {
+          setDocMode("scratchpad");
+          setLayout("split");
+        }
       });
 
     api.document.onChange?.((state) => {
@@ -168,7 +210,6 @@ export function App() {
     };
   }, []);
 
-  // Push edits back to OpenIDEA document with debounce
   const scheduleHostSync = useCallback(
     (nextFullText: string) => {
       const api = getBridge();
@@ -180,7 +221,6 @@ export function App() {
           const nextVer = await api.document!.replace!(docVersionRef.current, nextFullText);
           if (typeof nextVer === "number") docVersionRef.current = nextVer;
         } catch {
-          // Resync version on stale write
           try {
             const latest = await api.document!.get();
             docVersionRef.current = latest.version ?? docVersionRef.current;
@@ -188,7 +228,7 @@ export function App() {
             // ignore
           }
         }
-      }, 240);
+      }, 200);
     },
     [docMode, readOnly]
   );
@@ -235,17 +275,46 @@ export function App() {
         }
       } catch (err) {
         if (!cancelled) {
-          const msg = err instanceof Error ? err.message : String(err);
-          setRenderError(msg);
+          setRenderError(err instanceof Error ? err.message : String(err));
         }
       }
-    }, 150);
+    }, 140);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
   }, [code, theme, hostDark, look]);
+
+  // Highlight matching nodes in rendered SVG when searching
+  useEffect(() => {
+    const host = svgWrapRef.current;
+    if (!host) return;
+    const q = nodeSearch.trim().toLowerCase();
+    const groups = Array.from(
+      host.querySelectorAll<SVGGElement>("g.node, g.cluster, g.actor, g.classGroup, g.statediagram-state, g.er.entityBox")
+    );
+    groups.forEach((g) => {
+      g.classList.remove("ms-node-hit", "ms-node-dim");
+    });
+
+    if (!q) {
+      setMatchCount(0);
+      return;
+    }
+
+    let hits = 0;
+    for (const g of groups) {
+      const txt = (g.textContent || "").toLowerCase();
+      if (txt.includes(q)) {
+        g.classList.add("ms-node-hit");
+        hits++;
+      } else {
+        g.classList.add("ms-node-dim");
+      }
+    }
+    setMatchCount(hits);
+  }, [nodeSearch, svgMarkup]);
 
   const handleFitView = useCallback(() => {
     const pane = previewPaneRef.current;
@@ -283,11 +352,11 @@ export function App() {
         theme,
         isHostDark: hostDark,
         look,
-        scale: 2,
+        scale: pngScale,
         transparentBg: canvasBg === "checker",
       });
       const suffix = docMode === "markdown" ? `_diagram${selectedMdIdx + 1}` : "";
-      await saveBytesToDisk(`${stripExtension(fileName)}${suffix}@2x.png`, pngBytes, [
+      await saveBytesToDisk(`${stripExtension(fileName)}${suffix}@${pngScale}x.png`, pngBytes, [
         { name: "PNG Image", extensions: ["png"] },
       ]);
     } catch (err) {
@@ -295,7 +364,7 @@ export function App() {
     } finally {
       setExporting(false);
     }
-  }, [code, theme, hostDark, look, canvasBg, docMode, selectedMdIdx, fileName]);
+  }, [code, theme, hostDark, look, pngScale, canvasBg, docMode, selectedMdIdx, fileName]);
 
   const handleSaveMmd = useCallback(async () => {
     await saveBytesToDisk(`${stripExtension(fileName)}.mmd`, code, [
@@ -320,149 +389,187 @@ export function App() {
     window.addEventListener("mouseup", onUp);
   };
 
+  const flowDir = useMemo(() => detectFlowDirection(code), [code]);
   const lineCount = useMemo(() => Math.max(1, code.split("\n").length), [code]);
   const canvasBgClass =
     canvasBg === "dots" ? "ms-dots-bg" : canvasBg === "checker" ? "ms-checker-bg" : "";
+  const effectiveLayout: LayoutMode = presentMode ? "preview" : layout;
 
   return (
     <div className={styles.app}>
-      <header className={styles.toolbar}>
-        <div className={styles.left}>
-          <span className={styles.badge}>
-            {docMode === "markdown" ? "MD" : docMode === "mmd" ? "MMD" : "STUDIO"}
-          </span>
-          <span className={styles.fileName} title={fileName}>
-            {docMode === "scratchpad" ? t("app.scratchpad") : fileName}
-          </span>
-        </div>
-
-        <div className={styles.actions}>
-          <div className="ms-group">
-            <button
-              type="button"
-              className={`ms-btn ${layout === "split" ? "active" : ""}`}
-              onClick={() => setLayout("split")}
-              title={t("app.layoutSplit")}
-            >
-              <Columns2 size={13} />
-              {t("app.layoutSplit")}
-            </button>
-            <button
-              type="button"
-              className={`ms-btn ${layout === "preview" ? "active" : ""}`}
-              onClick={() => setLayout("preview")}
-              title={t("app.layoutPreview")}
-            >
-              <Eye size={13} />
-              {t("app.layoutPreview")}
-            </button>
-            <button
-              type="button"
-              className={`ms-btn ${layout === "code" ? "active" : ""}`}
-              onClick={() => setLayout("code")}
-              title={t("app.layoutCode")}
-            >
-              <Code2 size={13} />
-              {t("app.layoutCode")}
-            </button>
+      {!presentMode && (
+        <header className={styles.toolbar}>
+          <div className={styles.left}>
+            <span className={styles.badge}>
+              {docMode === "markdown" ? "MD" : docMode === "mmd" ? "MMD" : "STUDIO"}
+            </span>
+            <span className={styles.fileName} title={fileName}>
+              {docMode === "scratchpad" ? t("app.scratchpad") : fileName}
+            </span>
           </div>
 
-          <div className="ms-sep" />
+          <div className={styles.actions}>
+            {docMode === "scratchpad" && (
+              <>
+                <div className="ms-group">
+                  <button
+                    type="button"
+                    className={`ms-btn ${layout === "split" ? "active" : ""}`}
+                    onClick={() => setLayout("split")}
+                  >
+                    <Columns2 size={13} />
+                    {t("app.layoutSplit")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`ms-btn ${layout === "preview" ? "active" : ""}`}
+                    onClick={() => setLayout("preview")}
+                  >
+                    <Eye size={13} />
+                    {t("app.layoutPreview")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`ms-btn ${layout === "code" ? "active" : ""}`}
+                    onClick={() => setLayout("code")}
+                  >
+                    <Code2 size={13} />
+                    {t("app.layoutCode")}
+                  </button>
+                </div>
+                <div className="ms-sep" />
+              </>
+            )}
 
-          <select
-            className="ms-select"
-            value=""
-            aria-label={t("app.templatePlaceholder")}
-            onChange={(e) => {
-              const tpl = MERMAID_TEMPLATES.find((item) => item.id === e.target.value);
-              if (tpl) {
-                handleCodeEdit(tpl.code);
-                setZoom(1);
-                setPan({ x: 0, y: 0 });
-              }
-            }}
-          >
-            <option value="" disabled>
-              {t("app.templatePlaceholder")}
-            </option>
-            {MERMAID_TEMPLATES.map((tpl) => (
-              <option key={tpl.id} value={tpl.id}>
-                {t(tpl.labelKey)}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="ms-select"
-            value={theme}
-            onChange={(e) => setTheme(e.target.value as MermaidThemeName)}
-            aria-label="Theme"
-          >
-            <option value="auto">{t("app.themeAuto")}</option>
-            <option value="dark">{t("app.themeDark")}</option>
-            <option value="default">{t("app.themeDefault")}</option>
-            <option value="forest">{t("app.themeForest")}</option>
-            <option value="neutral">{t("app.themeNeutral")}</option>
-            <option value="base">{t("app.themeBase")}</option>
-          </select>
-
-          <button
-            type="button"
-            className={`ms-btn ${look === "handDrawn" ? "active" : ""}`}
-            onClick={() => setLook((l) => (l === "classic" ? "handDrawn" : "classic"))}
-          >
-            <Pencil size={13} />
-            {look === "handDrawn" ? t("app.lookHandDrawn") : t("app.lookClassic")}
-          </button>
-
-          <div className="ms-sep" />
-
-          {docMode === "scratchpad" && (
-            <button type="button" className="ms-btn" onClick={() => void handleSaveMmd()}>
-              <Save size={13} />
-              {t("app.saveMmd")}
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="ms-btn"
-            disabled={!svgMarkup}
-            onClick={() => void handleExportSvg()}
-          >
-            <Download size={13} />
-            {t("app.exportSvg")}
-          </button>
-
-          <button
-            type="button"
-            className="ms-btn primary"
-            disabled={!svgMarkup || exporting}
-            onClick={() => void handleExportPng()}
-          >
-            <Download size={13} />
-            {exporting ? t("app.exporting") : t("app.exportPng")}
-          </button>
-
-          <div className="ms-group">
-            <Globe size={13} style={{ color: "var(--ms-fg-muted)" }} />
             <select
               className="ms-select"
-              value={i18n.language}
-              onChange={(e) => void setUserLanguage(e.target.value)}
-              aria-label={t("app.language")}
+              value=""
+              aria-label={t("app.templatePlaceholder")}
+              onChange={(e) => {
+                const tpl = MERMAID_TEMPLATES.find((item) => item.id === e.target.value);
+                if (tpl) {
+                  handleCodeEdit(tpl.code);
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }
+              }}
             >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
+              <option value="" disabled>
+                {t("app.templatePlaceholder")}
+              </option>
+              {MERMAID_TEMPLATES.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {t(tpl.labelKey)}
                 </option>
               ))}
             </select>
-          </div>
-        </div>
-      </header>
 
-      {docMode === "markdown" && (
+            {flowDir && !readOnly && (
+              <button
+                type="button"
+                className="ms-btn"
+                onClick={() => handleCodeEdit(cycleFlowDirection(code))}
+                title={t("app.flipDirection")}
+              >
+                <ArrowLeftRight size={13} />
+                {flowDir}
+              </button>
+            )}
+
+            <select
+              className="ms-select"
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as MermaidThemeName)}
+              aria-label="Theme"
+            >
+              <option value="auto">{t("app.themeAuto")}</option>
+              <option value="dark">{t("app.themeDark")}</option>
+              <option value="default">{t("app.themeDefault")}</option>
+              <option value="forest">{t("app.themeForest")}</option>
+              <option value="neutral">{t("app.themeNeutral")}</option>
+              <option value="base">{t("app.themeBase")}</option>
+            </select>
+
+            <button
+              type="button"
+              className={`ms-btn ${look === "handDrawn" ? "active" : ""}`}
+              onClick={() => setLook((l) => (l === "classic" ? "handDrawn" : "classic"))}
+            >
+              <Pencil size={13} />
+              {look === "handDrawn" ? t("app.lookHandDrawn") : t("app.lookClassic")}
+            </button>
+
+            <button
+              type="button"
+              className="ms-btn"
+              onClick={() => setPresentMode(true)}
+              title={t("app.presentMode")}
+            >
+              <Monitor size={13} />
+              {t("app.presentMode")}
+            </button>
+
+            <div className="ms-sep" />
+
+            {docMode === "scratchpad" && (
+              <button type="button" className="ms-btn" onClick={() => void handleSaveMmd()}>
+                <Save size={13} />
+                {t("app.saveMmd")}
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="ms-btn"
+              disabled={!svgMarkup}
+              onClick={() => void handleExportSvg()}
+            >
+              <Download size={13} />
+              {t("app.exportSvg")}
+            </button>
+
+            <select
+              className="ms-select"
+              value={pngScale}
+              onChange={(e) => setPngScale(Number(e.target.value) as 1 | 2 | 3)}
+              aria-label="PNG Scale"
+              style={{ width: 52 }}
+            >
+              <option value={1}>1x</option>
+              <option value={2}>2x</option>
+              <option value={3}>3x</option>
+            </select>
+
+            <button
+              type="button"
+              className="ms-btn primary"
+              disabled={!svgMarkup || exporting}
+              onClick={() => void handleExportPng()}
+            >
+              <Download size={13} />
+              {exporting ? t("app.exporting") : `PNG ${pngScale}x`}
+            </button>
+
+            <div className="ms-group">
+              <Globe size={13} style={{ color: "var(--ms-fg-muted)" }} />
+              <select
+                className="ms-select"
+                value={i18n.language}
+                onChange={(e) => void setUserLanguage(e.target.value)}
+                aria-label={t("app.language")}
+              >
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {!presentMode && docMode === "markdown" && (
         <div className={styles.mdBar} data-testid="markdown-diagram-bar">
           <span className={styles.mdMeta}>
             {t("app.diagramsFound", { count: mdBlocks.length })}
@@ -486,10 +593,10 @@ export function App() {
       )}
 
       <div ref={workspaceRef} className={styles.workspace}>
-        {layout !== "preview" && (
+        {effectiveLayout !== "preview" && (
           <section
             className={styles.editorPane}
-            style={{ width: layout === "code" ? "100%" : `${splitPct}%` }}
+            style={{ width: effectiveLayout === "code" ? "100%" : `${splitPct}%` }}
           >
             <div className={styles.editorWrap}>
               <div ref={gutterRef} className={styles.gutter} aria-hidden="true">
@@ -525,11 +632,11 @@ export function App() {
           </section>
         )}
 
-        {layout === "split" && (
+        {effectiveLayout === "split" && (
           <div className={styles.resizer} onMouseDown={startSplitterDrag} role="separator" />
         )}
 
-        {layout !== "code" && (
+        {effectiveLayout !== "code" && (
           <section
             ref={previewPaneRef}
             className={`${styles.previewPane} ${canvasBgClass}`}
@@ -563,6 +670,47 @@ export function App() {
               dragRef.current.active = false;
             }}
           >
+            {presentMode && (
+              <button
+                type="button"
+                className={`ms-btn ${styles.exitPresentBtn}`}
+                onClick={() => setPresentMode(false)}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                <X size={13} />
+                {t("app.exitPresent")}
+              </button>
+            )}
+
+            {svgMarkup && !presentMode && (
+              <div className={styles.searchFloat} onMouseDown={(e) => e.stopPropagation()}>
+                <Search size={12} style={{ color: "var(--ms-fg-muted)" }} />
+                <input
+                  type="text"
+                  className={styles.searchInput}
+                  value={nodeSearch}
+                  onChange={(e) => setNodeSearch(e.target.value)}
+                  placeholder={t("app.searchNodes")}
+                />
+                {nodeSearch && (
+                  <>
+                    <span className={styles.zoomText} style={{ minWidth: 20 }}>
+                      {matchCount}
+                    </span>
+                    <button
+                      type="button"
+                      className="ms-btn"
+                      style={{ height: 20, padding: "0 4px" }}
+                      onClick={() => setNodeSearch("")}
+                      aria-label="Clear search"
+                    >
+                      <X size={11} />
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
             {renderError && (
               <div className={styles.errorCard} data-testid="mermaid-error">
                 <div className={styles.errorHead}>
@@ -651,18 +799,20 @@ export function App() {
         )}
       </div>
 
-      <footer className={styles.statusBar}>
-        <span>
-          {docMode === "scratchpad"
-            ? t("app.scratchpadHint")
-            : readOnly
-              ? `${fileName} · ${t("app.readOnly")}`
-              : `${fileName} · ${t("app.synced")}`}
-        </span>
-        <span>
-          {lineCount} lines · {Math.round(zoom * 100)}% · {t("app.canvasHint")}
-        </span>
-      </footer>
+      {!presentMode && (
+        <footer className={styles.statusBar}>
+          <span>
+            {docMode === "scratchpad"
+              ? t("app.scratchpadHint")
+              : readOnly
+                ? `${fileName} · ${t("app.readOnly")}`
+                : `${fileName} · ${t("app.synced")}`}
+          </span>
+          <span>
+            {lineCount} lines · {Math.round(zoom * 100)}% · {t("app.canvasHint")}
+          </span>
+        </footer>
+      )}
     </div>
   );
 }

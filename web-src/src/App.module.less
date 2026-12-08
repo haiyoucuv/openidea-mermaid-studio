@@ -172,6 +172,47 @@
     height: auto;
     display: block;
   }
+
+  :global(.ms-node-hit) {
+    filter: drop-shadow(0 0 8px #ec4899) drop-shadow(0 0 3px #ec4899);
+    opacity: 1 !important;
+  }
+
+  :global(.ms-node-dim) {
+    opacity: 0.25;
+  }
+}
+
+.searchFloat {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ms-bg-elev) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--ms-border);
+}
+
+.searchInput {
+  width: 140px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ms-fg-strong);
+  font-size: 12px;
+  user-select: text;
+}
+
+.exitPresentBtn {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
 }
 
 .stale {

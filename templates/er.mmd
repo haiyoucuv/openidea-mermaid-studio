@@ -1,0 +1,13 @@
+erDiagram
+    USERS ||--o{ ORDERS : places
+    USERS {
+        uuid id PK
+        string email UK
+        string name
+    }
+    ORDERS {
+        uuid id PK
+        uuid user_id FK
+        string status
+        decimal total_amount
+    }

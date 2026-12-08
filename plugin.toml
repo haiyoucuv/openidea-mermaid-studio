@@ -1,22 +1,49 @@
 id = "haiyoucuv.mermaid-studio"
 name = "Mermaid Studio"
-version = "0.1.0"
-description = "All-in-one offline Mermaid diagram studio for OpenIDEA: live split editor & pan/zoom preview for .mmd/.mermaid files and Markdown mermaid blocks (Flowchart, Sequence, ER, Class, State, Gantt, Mindmap, GitGraph), hand-drawn/classic styles, 10 templates, and SVG / high-res PNG export."
+version = "0.2.0"
+description = "All-in-one offline Mermaid language & live diagram studio for OpenIDEA: native split editor for .mmd/.mermaid (with language support, file icons & templates), Markdown multi-diagram preview, right-sidebar scratchpad, hand-drawn mode, node search, direction flip, and SVG / high-res PNG export."
 authors = ["haiyoucuv"]
 license = "MIT"
 homepage = "https://github.com/haiyoucuv/openidea-mermaid-studio"
-change-notes = "0.1.0 — Initial release: 100% offline Mermaid v11 live studio with split code/preview editor, infinite pan/zoom canvas, Markdown multi-diagram extractor, hand-drawn & theme presets, 10 built-in templates, SVG/PNG export, and auto-detected i18n."
-categories = ["tools"]
+change-notes = "0.2.0 — Switched .mmd/.mermaid and Markdown Mermaid preview to native OpenIDEA split layout (edit in OpenIDEA's native editor on the left, live preview on the right); added Mermaid language support (%% comments, indent, file icons, New File templates), flowchart direction flip, node search highlight, and presentation mode."
+categories = ["languages", "tools"]
 icon = "icons/mermaid.svg"
 icon-dark = "icons/mermaid_dark.svg"
 engines.openidea = "^1.16"
 
+[[contributes.languages]]
+path = "languages/mermaid.toml"
+
+[[contributes.fileIcons]]
+id = "mermaid"
+patterns = ["*.mmd", "*.mermaid"]
+icon = "icons/mermaid.svg"
+iconDark = "icons/mermaid_dark.svg"
+
+[[contributes.fileTemplates]]
+id = "mermaid-flowchart"
+name = "Mermaid Flowchart"
+extension = "mmd"
+path = "templates/flowchart.mmd"
+
+[[contributes.fileTemplates]]
+id = "mermaid-sequence"
+name = "Mermaid Sequence Diagram"
+extension = "mmd"
+path = "templates/sequence.mmd"
+
+[[contributes.fileTemplates]]
+id = "mermaid-er"
+name = "Mermaid ER Diagram"
+extension = "mmd"
+path = "templates/er.mmd"
+
 [[contributes.customEditors]]
 id = "mermaid-editor"
-title = "Mermaid Studio"
+title = "Mermaid Preview"
 patterns = ["*.mmd", "*.mermaid"]
 priority = "default"
-layout = "tab"
+layout = "split"
 web = "web/index.html"
 
 [[contributes.customEditors]]
@@ -24,7 +51,7 @@ id = "markdown-mermaid"
 title = "Mermaid Diagrams (Markdown)"
 patterns = ["*.md", "*.markdown"]
 priority = "option"
-layout = "tab"
+layout = "split"
 web = "web/index.html"
 
 [[contributes.views]]

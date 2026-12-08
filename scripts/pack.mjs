@@ -32,7 +32,7 @@ for (const file of ["plugin.toml", "README.md", "LICENSE"]) {
   const fp = path.join(rootDir, file);
   if (fs.existsSync(fp)) archive.file(fp, { name: file });
 }
-for (const dir of ["icons", "locales", "web"]) {
+for (const dir of ["icons", "locales", "languages", "templates", "web"]) {
   const dp = path.join(rootDir, dir);
   if (fs.existsSync(dp)) archive.directory(dp, dir);
 }

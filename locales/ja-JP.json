@@ -1,5 +1,9 @@
 {
-  "Mermaid Studio": "Mermaid ダイアグラムスタジオ",
+  "Mermaid Studio": "Mermaid スタジオ",
+  "Mermaid Preview": "Mermaid ライブプレビュー",
   "Mermaid Diagrams (Markdown)": "Mermaid 図プレビュー (Markdown)",
-  "All-in-one offline Mermaid diagram studio for OpenIDEA: live split editor & pan/zoom preview for .mmd/.mermaid files and Markdown mermaid blocks (Flowchart, Sequence, ER, Class, State, Gantt, Mindmap, GitGraph), hand-drawn/classic styles, 10 templates, and SVG / high-res PNG export.": "OpenIDEA 向け完全オフライン Mermaid ダイアグラムスタジオ：.mmd/.mermaid リアルタイム分割編集・Markdown 内グラフ抽出、手書き風/クラシック切替、10種のテンプレート、ズーム/パン対応、高解像度 SVG/PNG エクスポート。"
+  "Mermaid Flowchart": "Mermaid フローチャート",
+  "Mermaid Sequence Diagram": "Mermaid シーケンス図",
+  "Mermaid ER Diagram": "Mermaid ER 図",
+  "All-in-one offline Mermaid language & live diagram studio for OpenIDEA: native split editor for .mmd/.mermaid (with language support, file icons & templates), Markdown multi-diagram preview, right-sidebar scratchpad, hand-drawn mode, node search, direction flip, and SVG / high-res PNG export.": "OpenIDEA 向け完全オフライン Mermaid 言語サポート＆リアルタイムプレビュー：左側に OpenIDEA 標準エディタ（言語認識・アイコン・新規テンプレート対応）、右側にライブ分割プレビューを表示。Markdown 多図抽出、手書き風、ノード検索、高解像度 SVG/PNG 出力に対応。"
 }

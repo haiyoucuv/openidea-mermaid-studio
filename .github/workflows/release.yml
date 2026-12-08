@@ -44,7 +44,7 @@ jobs:
 
             STAGE=$(mktemp -d)
             cp plugin.toml README.md LICENSE "$STAGE/"
-            cp -r icons locales web "$STAGE/"
+            cp -r icons locales languages templates web "$STAGE/"
 
             printf "%s" "$OPENIDEA_SIGNING_KEY" > /tmp/publisher.key
             chmod 600 /tmp/publisher.key

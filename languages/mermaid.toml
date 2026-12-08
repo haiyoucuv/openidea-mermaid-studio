@@ -1,0 +1,7 @@
+id = "mermaid"
+name = "Mermaid"
+extensions = ["mmd", "mermaid"]
+line-comment = "%%"
+indent = { tab-size = 4, insert-spaces = true }
+# Highlight strings, brackets, keywords and structure cleanly in OpenIDEA's native editor
+ui-mode = "YAML"

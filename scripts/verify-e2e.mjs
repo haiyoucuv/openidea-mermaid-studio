@@ -103,33 +103,34 @@ async function runCase(name, docInit, verifyFn) {
 
 const results = [];
 
-// 1. Live .mmd editing + Hand-Drawn toggle + SVG & 2x PNG export
+// 1. Native split preview mode (.mmd) + Direction flip + Hand-Drawn toggle + Node search + SVG & 2x PNG export
 results.push(
   await runCase(
-    "mmd-live-and-export",
+    "mmd-native-split-and-export",
     {
       name: "arch.mmd",
       text: "flowchart LR\n  A[Client] --> B[API]\n  B --> C[(DB)]\n",
     },
     async (page, getState) => {
       await page.waitForSelector('[data-testid="mermaid-svg-host"] svg', { timeout: 15000 });
+      // Flip flowchart direction LR -> TD and verify sync back to OpenIDEA native editor via document.replace
+      await page.getByRole("button", { name: "LR" }).click();
+      await page.waitForTimeout(350);
       // Toggle Hand-Drawn look
       await page.getByRole("button", { name: /Classic/i }).click();
       await page.waitForTimeout(300);
       // Export SVG + PNG 2x
       await page.getByRole("button", { name: "Export SVG" }).click();
       await page.getByRole("button", { name: "PNG 2x" }).click();
-      await page.waitForFunction(() => true);
       await page.waitForTimeout(800);
-      // Edit code and verify host document.replace sync
-      await page.locator('[data-testid="mermaid-editor-input"]').fill("sequenceDiagram\n  A->>B: Hello\n");
-      await page.waitForTimeout(500);
       const st = getState();
       if (st.savedFiles.length < 2) throw new Error(`Expected SVG+PNG saves, got ${JSON.stringify(st.savedFiles)}`);
       if (!st.savedFiles.some((f) => f.fileName.endsWith(".png") && f.byteLen > 500)) {
         throw new Error(`Invalid PNG export: ${JSON.stringify(st.savedFiles)}`);
       }
-      if (st.replacedTexts.length === 0) throw new Error("Expected document.replace sync");
+      if (!st.replacedTexts.some((txt) => txt.includes("flowchart TD"))) {
+        throw new Error(`Expected flowchart TD write-back, got ${JSON.stringify(st.replacedTexts)}`);
+      }
       return st;
     }
   )
@@ -149,8 +150,8 @@ results.push(
       const barText = await page.locator('[data-testid="markdown-diagram-bar"]').innerText();
       await page.getByRole("button", { name: /#2 Sequence/ }).click();
       await page.waitForTimeout(350);
-      const editorVal = await page.locator('[data-testid="mermaid-editor-input"]').inputValue();
-      if (!editorVal.includes("Alice->>Bob")) throw new Error(`Did not switch to diagram #2: ${editorVal}`);
+      const hasAlice = await page.evaluate(() => document.querySelector('[data-testid="mermaid-svg-host"]')?.textContent?.includes("Alice"));
+      if (!hasAlice) throw new Error("Did not switch rendered SVG to diagram #2");
       return { barText };
     }
   )

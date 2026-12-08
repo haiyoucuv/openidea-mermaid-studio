@@ -1,5 +1,9 @@
 {
   "Mermaid Studio": "Mermaid 图表工作台",
+  "Mermaid Preview": "Mermaid 实时预览",
   "Mermaid Diagrams (Markdown)": "Mermaid 图表预览 (Markdown)",
-  "All-in-one offline Mermaid diagram studio for OpenIDEA: live split editor & pan/zoom preview for .mmd/.mermaid files and Markdown mermaid blocks (Flowchart, Sequence, ER, Class, State, Gantt, Mindmap, GitGraph), hand-drawn/classic styles, 10 templates, and SVG / high-res PNG export.": "OpenIDEA 全离线 Mermaid 架构图工作台：支持 .mmd/.mermaid 实时分屏编辑预览与 Markdown 多图表提取（流程图、时序图、ER 图、类图、状态图、甘特图、思维导图、Git 分支图），支持手绘/经典双风格、10 套内置模板、无限缩放平移画布与高清 SVG/PNG 导出。"
+  "Mermaid Flowchart": "Mermaid 流程图",
+  "Mermaid Sequence Diagram": "Mermaid 时序图",
+  "Mermaid ER Diagram": "Mermaid ER 关系图",
+  "All-in-one offline Mermaid language & live diagram studio for OpenIDEA: native split editor for .mmd/.mermaid (with language support, file icons & templates), Markdown multi-diagram preview, right-sidebar scratchpad, hand-drawn mode, node search, direction flip, and SVG / high-res PNG export.": "OpenIDEA 全离线 Mermaid 语言支持与实时架构图工作台：左侧直接复用 OpenIDEA 原生编辑器（支持 .mmd/.mermaid 语言识别、%% 注释、文件图标与新建模板），右侧实时分屏预览，支持 Markdown 多图表提取、右侧草稿画板、手绘风格、节点搜索定位、方向翻转与高清 SVG/PNG 导出。"
 }
