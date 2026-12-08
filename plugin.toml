@@ -1,11 +1,11 @@
 id = "haiyoucuv.mermaid-studio"
 name = "Mermaid Studio"
-version = "0.3.0"
+version = "0.3.1"
 description = "All-in-one offline Mermaid language & live diagram studio for OpenIDEA: native WASM syntax highlighting, Structure View outline & code folding for .mmd/.mermaid, native split live preview, Markdown multi-diagram extractor, right-sidebar scratchpad, hand-drawn mode, node search, direction flip, and SVG / high-res PNG export."
 authors = ["haiyoucuv"]
 license = "MIT"
 homepage = "https://github.com/haiyoucuv/openidea-mermaid-studio"
-change-notes = "0.3.0 — Added dedicated Mermaid WASM syntax-provider for true native syntax highlighting (flowchart, sequence, ER, Gantt, class, state, gitGraph, pie, directives), Structure View outline (subgraphs, participants, ER entities/fields, sections), and code folding (subgraph/rect/alt/loop/opt/par/entity blocks and comments)."
+change-notes = "0.3.1 — Fixed document.replace() acknowledgement handling to read { version } from released OpenIDEA 0.1.58 so consecutive direction flips and edits never go stale; added serialized write queue, visibly unsynced status with Reload reconciliation on rejected writes, and multi-flip/stale regression tests."
 categories = ["languages", "tools"]
 icon = "icons/mermaid.svg"
 icon-dark = "icons/mermaid_dark.svg"

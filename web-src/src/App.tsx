@@ -20,6 +20,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import {
+  extractAckVersion,
   getBridge,
   getExtension,
   saveBytesToDisk,
@@ -70,6 +71,8 @@ export function App() {
   const [docMode, setDocMode] = useState<"mmd" | "markdown" | "scratchpad">("scratchpad");
   const [fileName, setFileName] = useState("diagram.mmd");
   const [readOnly, setReadOnly] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<"synced" | "pending" | "error">("synced");
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const [rawDocText, setRawDocText] = useState(DEFAULT_SCRATCHPAD);
   const [code, setCode] = useState(DEFAULT_SCRATCHPAD);
@@ -102,6 +105,8 @@ export function App() {
 
   const docVersionRef = useRef(0);
   const lastPushedTextRef = useRef<string | null>(null);
+  const pendingWriteRef = useRef<string | null>(null);
+  const writeInFlightRef = useRef(false);
   const writeTimerRef = useRef<number | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const previewPaneRef = useRef<HTMLDivElement>(null);
@@ -139,6 +144,9 @@ export function App() {
 
     const applyHostDocument = (name: string | undefined, text: string, version: number, ro: boolean) => {
       docVersionRef.current = version;
+      pendingWriteRef.current = null;
+      setSyncStatus("synced");
+      setSyncError(null);
       setReadOnly(ro);
       const safeName = name || "diagram.mmd";
       setFileName(safeName);
@@ -189,6 +197,9 @@ export function App() {
         lastPushedTextRef.current = null;
         return;
       }
+      pendingWriteRef.current = null;
+      setSyncStatus("synced");
+      setSyncError(null);
       setRawDocText(state.text);
       setDocMode((currentMode) => {
         if (currentMode === "markdown") {
@@ -207,31 +218,102 @@ export function App() {
 
     return () => {
       cancelled = true;
+      if (writeTimerRef.current) window.clearTimeout(writeTimerRef.current);
     };
   }, []);
+
+  const flushHostSync = useCallback(async () => {
+    const api = getBridge();
+    if (!api?.document?.replace || readOnly || docMode === "scratchpad") return;
+    if (writeInFlightRef.current) return;
+    writeInFlightRef.current = true;
+    try {
+      while (pendingWriteRef.current !== null) {
+        const nextFullText = pendingWriteRef.current;
+        pendingWriteRef.current = null;
+        lastPushedTextRef.current = nextFullText;
+        try {
+          const ack = await api.document.replace(docVersionRef.current, nextFullText);
+          const nextVer = extractAckVersion(ack);
+          if (nextVer === null) {
+            throw new Error("invalid-version-ack");
+          }
+          docVersionRef.current = nextVer;
+        } catch (err) {
+          lastPushedTextRef.current = null;
+          // Check whether host already has the exact text; otherwise keep visibly unsynced
+          let alreadyMatches = false;
+          try {
+            const latest = await api.document.get();
+            if (typeof latest?.version === "number") {
+              docVersionRef.current = latest.version;
+            }
+            if (latest?.text === nextFullText) {
+              alreadyMatches = true;
+            }
+          } catch {
+            // ignore secondary fetch failure; stay in error state
+          }
+          if (!alreadyMatches) {
+            if (pendingWriteRef.current === null) {
+              pendingWriteRef.current = nextFullText;
+            }
+            setSyncStatus("error");
+            setSyncError(err instanceof Error ? err.message : String(err));
+            return;
+          }
+        }
+      }
+      setSyncStatus("synced");
+      setSyncError(null);
+    } finally {
+      writeInFlightRef.current = false;
+    }
+  }, [docMode, readOnly]);
 
   const scheduleHostSync = useCallback(
     (nextFullText: string) => {
       const api = getBridge();
       if (!api?.document?.replace || readOnly || docMode === "scratchpad") return;
+      pendingWriteRef.current = nextFullText;
+      setSyncStatus("pending");
+      setSyncError(null);
       if (writeTimerRef.current) window.clearTimeout(writeTimerRef.current);
-      writeTimerRef.current = window.setTimeout(async () => {
-        try {
-          lastPushedTextRef.current = nextFullText;
-          const nextVer = await api.document!.replace!(docVersionRef.current, nextFullText);
-          if (typeof nextVer === "number") docVersionRef.current = nextVer;
-        } catch {
-          try {
-            const latest = await api.document!.get();
-            docVersionRef.current = latest.version ?? docVersionRef.current;
-          } catch {
-            // ignore
-          }
-        }
+      writeTimerRef.current = window.setTimeout(() => {
+        writeTimerRef.current = null;
+        void flushHostSync();
       }, 200);
     },
-    [docMode, readOnly]
+    [docMode, readOnly, flushHostSync]
   );
+
+  const handleReloadFromHost = useCallback(async () => {
+    const api = getBridge();
+    if (!api?.document?.get) return;
+    try {
+      const latest = await api.document.get();
+      if (typeof latest?.version === "number") {
+        docVersionRef.current = latest.version;
+      }
+      const nextText = latest?.text ?? "";
+      pendingWriteRef.current = null;
+      lastPushedTextRef.current = null;
+      setRawDocText(nextText);
+      if (docMode === "markdown") {
+        const blocks = extractMermaidBlocks(nextText);
+        const safe = blocks.length > 0 ? Math.min(selectedMdIdx, blocks.length - 1) : 0;
+        setSelectedMdIdx(safe);
+        setCode(blocks[safe]?.code ?? "");
+      } else {
+        setCode(nextText);
+      }
+      setSyncStatus("synced");
+      setSyncError(null);
+    } catch (err) {
+      setSyncStatus("error");
+      setSyncError(err instanceof Error ? err.message : String(err));
+    }
+  }, [docMode, selectedMdIdx]);
 
   const handleCodeEdit = useCallback(
     (nextCode: string) => {
@@ -801,12 +883,40 @@ export function App() {
 
       {!presentMode && (
         <footer className={styles.statusBar}>
-          <span>
-            {docMode === "scratchpad"
-              ? t("app.scratchpadHint")
-              : readOnly
-                ? `${fileName} · ${t("app.readOnly")}`
-                : `${fileName} · ${t("app.synced")}`}
+          <span
+            data-testid="sync-status"
+            data-sync-state={docMode === "scratchpad" ? "scratchpad" : readOnly ? "readonly" : syncStatus}
+            className={
+              syncStatus === "error"
+                ? styles.syncError
+                : syncStatus === "pending"
+                  ? styles.syncPending
+                  : undefined
+            }
+            title={syncError ?? undefined}
+          >
+            {docMode === "scratchpad" ? (
+              t("app.scratchpadHint")
+            ) : readOnly ? (
+              `${fileName} · ${t("app.readOnly")}`
+            ) : syncStatus === "error" ? (
+              <>
+                {fileName} · {t("app.unsynced")}
+                {syncError ? ` (${syncError})` : ""}
+                <button
+                  type="button"
+                  className={styles.syncReloadBtn}
+                  data-testid="sync-reload-btn"
+                  onClick={() => void handleReloadFromHost()}
+                >
+                  {t("app.reloadEditor")}
+                </button>
+              </>
+            ) : syncStatus === "pending" ? (
+              `${fileName} · ${t("app.syncing")}`
+            ) : (
+              `${fileName} · ${t("app.synced")}`
+            )}
           </span>
           <span>
             {lineCount} lines · {Math.round(zoom * 100)}% · {t("app.canvasHint")}

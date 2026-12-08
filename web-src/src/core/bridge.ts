@@ -15,19 +15,40 @@ export interface OpenideaFileFilter {
   extensions: string[];
 }
 
+export interface OpenideaReplaceAck {
+  version: number;
+}
+
 export interface OpenideaBridge {
   readonly theme: OpenideaTheme | null;
   onThemeChange?(fn: (theme: OpenideaTheme) => void): void;
   document?: {
     get(): Promise<OpenideaDocState>;
     onChange?(fn: (state: { version: number; text: string }) => void): void;
-    replace?(version: number, text: string): Promise<number>;
+    replace?(version: number, text: string): Promise<OpenideaReplaceAck | number>;
   };
   saveFile?(options: {
     name: string;
     data: string | Uint8Array | ArrayBuffer | Blob;
     filters?: OpenideaFileFilter[];
   }): Promise<string | null>;
+}
+
+/**
+ * Extracts the new document version from OpenIDEA's `document.replace()` acknowledgement.
+ * Released OpenIDEA 0.1.58 resolves to `{ version: number }`; also accepts a plain number.
+ */
+export function extractAckVersion(ack: unknown): number | null {
+  if (typeof ack === "number" && Number.isFinite(ack)) return ack;
+  if (
+    typeof ack === "object" &&
+    ack !== null &&
+    typeof (ack as { version?: unknown }).version === "number" &&
+    Number.isFinite((ack as { version: number }).version)
+  ) {
+    return (ack as { version: number }).version;
+  }
+  return null;
 }
 
 declare global {

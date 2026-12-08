@@ -302,3 +302,29 @@
   font-size: 11px;
   color: var(--ms-fg-muted);
 }
+
+.syncPending {
+  color: var(--ms-accent);
+}
+
+.syncError {
+  color: var(--ms-danger);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.syncReloadBtn {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--ms-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--ms-danger) 14%, transparent);
+  color: var(--ms-danger);
+  font-size: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--ms-danger) 24%, transparent);
+  }
+}
