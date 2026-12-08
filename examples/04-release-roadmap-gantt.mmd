@@ -1,0 +1,19 @@
+gantt
+    title OpenIDEA Plugin Launch Roadmap
+    dateFormat YYYY-MM-DD
+    axisFormat %m/%d
+
+    section Planning & Design
+    Plugin API Research        :done, p1, 2026-04-01, 3d
+    Architecture & UI Spec     :done, p2, after p1, 3d
+
+    section Core Implementation
+    Mermaid Engine & Split UI  :active, c1, after p2, 6d
+    Pan/Zoom & Hand-Drawn Look :c2, after c1, 4d
+    Markdown Multi-Diagram     :c3, after c1, 4d
+    SVG & 2x PNG Export        :c4, after c2, 3d
+
+    section Verification & Release
+    Offline CSP E2E Suite      :v1, after c4, 3d
+    Ed25519 Signing & PR       :crit, v2, after v1, 2d
+    Marketplace Launch v1.0    :milestone, after v2, 0d

@@ -1,0 +1,58 @@
+erDiagram
+    USERS ||--o{ ORDERS : places
+    USERS ||--o{ ADDRESSES : owns
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    ORDERS ||--o| PAYMENTS : settled_by
+    PRODUCTS ||--o{ ORDER_ITEMS : referenced_by
+    CATEGORIES ||--o{ PRODUCTS : groups
+
+    USERS {
+        uuid id PK
+        varchar email UK
+        varchar username UK
+        varchar password_hash
+        timestamp created_at
+    }
+    ADDRESSES {
+        uuid id PK
+        uuid user_id FK
+        varchar country
+        varchar city
+        varchar street
+        boolean is_default
+    }
+    ORDERS {
+        uuid id PK
+        uuid user_id FK
+        varchar status
+        decimal total_amount
+        varchar currency
+        timestamp created_at
+    }
+    ORDER_ITEMS {
+        uuid id PK
+        uuid order_id FK
+        uuid product_id FK
+        int quantity
+        decimal unit_price
+    }
+    PRODUCTS {
+        uuid id PK
+        uuid category_id FK
+        varchar sku UK
+        varchar title
+        decimal price
+        int stock_count
+    }
+    CATEGORIES {
+        uuid id PK
+        varchar slug UK
+        varchar name
+    }
+    PAYMENTS {
+        uuid id PK
+        uuid order_id FK
+        varchar provider
+        varchar status
+        timestamp paid_at
+    }

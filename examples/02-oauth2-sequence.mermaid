@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor User as Developer
+    participant IDE as OpenIDEA Client
+    participant Auth as OAuth2 Server
+    participant API as Plugin Registry API
+
+    User->>IDE: Click "Sign In with GitHub"
+    IDE->>Auth: Authorize (PKCE code_challenge)
+    Auth-->>User: Show Consent Screen
+    User->>Auth: Approve Access
+    Auth-->>IDE: Authorization Code
+    IDE->>Auth: POST /oauth/token (code + code_verifier)
+    Auth-->>IDE: Access Token + Refresh Token
+
+    rect rgb(99, 102, 241, 0.12)
+        Note over IDE,API: Authenticated API Calls
+        IDE->>API: GET /v1/plugins (Bearer Token)
+        alt Token Valid
+            API-->>IDE: 200 OK (Signed Index JSON)
+        else Token Expired
+            API-->>IDE: 401 Unauthorized
+            IDE->>Auth: POST /oauth/token (refresh_token)
+            Auth-->>IDE: New Access Token
+            IDE->>API: Retry GET /v1/plugins
+            API-->>IDE: 200 OK
+        end
+    end

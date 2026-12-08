@@ -1,0 +1,39 @@
+flowchart LR
+    subgraph Clients["Client Layer"]
+        Web(["Web SPA"])
+        Mobile(["iOS / Android"])
+        CLI(["Developer CLI"])
+    end
+
+    subgraph Edge["Edge & Gateway"]
+        CDN["Global CDN / WAF"]
+        GW["API Gateway\n(Rate Limit & JWT)"]
+    end
+
+    subgraph Core["Core Microservices"]
+        Auth["Auth Service"]
+        Order["Order Service"]
+        Pay["Payment Service"]
+        Notify["Notification Worker"]
+    end
+
+    subgraph Data["Storage & Messaging"]
+        Redis[("Redis Cluster\nSession & Cache")]
+        PG[("PostgreSQL\nPrimary DB")]
+        Kafka{{"Kafka Event Bus"}}
+    end
+
+    Web & Mobile & CLI --> CDN --> GW
+    GW --> Auth
+    GW --> Order
+    Auth --> Redis
+    Order --> Redis
+    Order --> PG
+    Order --> Pay
+    Order -.->|"order.created"| Kafka
+    Pay -.->|"payment.settled"| Kafka
+    Kafka --> Notify
+
+    style GW fill:#6366f1,color:#fff,stroke:#4f46e5
+    style Kafka fill:#ec4899,color:#fff,stroke:#db2777
+    style PG fill:#0ea5e9,color:#fff,stroke:#0284c7
