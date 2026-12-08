@@ -1,0 +1,35 @@
+id = "haiyoucuv.mermaid-studio"
+name = "Mermaid Studio"
+version = "0.1.0"
+description = "All-in-one offline Mermaid diagram studio for OpenIDEA: live split editor & pan/zoom preview for .mmd/.mermaid files and Markdown mermaid blocks (Flowchart, Sequence, ER, Class, State, Gantt, Mindmap, GitGraph), hand-drawn/classic styles, 10 templates, and SVG / high-res PNG export."
+authors = ["haiyoucuv"]
+license = "MIT"
+homepage = "https://github.com/haiyoucuv/openidea-mermaid-studio"
+change-notes = "0.1.0 — Initial release: 100% offline Mermaid v11 live studio with split code/preview editor, infinite pan/zoom canvas, Markdown multi-diagram extractor, hand-drawn & theme presets, 10 built-in templates, SVG/PNG export, and auto-detected i18n."
+categories = ["tools"]
+icon = "icons/mermaid.svg"
+icon-dark = "icons/mermaid_dark.svg"
+engines.openidea = "^1.16"
+
+[[contributes.customEditors]]
+id = "mermaid-editor"
+title = "Mermaid Studio"
+patterns = ["*.mmd", "*.mermaid"]
+priority = "default"
+layout = "tab"
+web = "web/index.html"
+
+[[contributes.customEditors]]
+id = "markdown-mermaid"
+title = "Mermaid Diagrams (Markdown)"
+patterns = ["*.md", "*.markdown"]
+priority = "option"
+layout = "tab"
+web = "web/index.html"
+
+[[contributes.views]]
+id = "mermaid-scratchpad"
+title = "Mermaid Studio"
+icon = "icons/mermaid.svg"
+location = "right"
+web = "web/index.html"

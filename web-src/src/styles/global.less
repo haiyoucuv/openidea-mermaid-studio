@@ -1,0 +1,119 @@
+@import "./tokens.less";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ms-bg);
+  color: var(--ms-fg);
+  font-family: var(--ms-font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ms-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ms-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--ms-border);
+  margin: 0 3px;
+}
+
+.ms-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--ms-border);
+  background: transparent;
+  color: var(--ms-fg);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ms-accent) 12%, transparent);
+    border-color: color-mix(in srgb, var(--ms-accent) 45%, var(--ms-border));
+    color: var(--ms-fg-strong);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &.active {
+    background: color-mix(in srgb, var(--ms-accent) 18%, transparent);
+    border-color: var(--ms-accent);
+    color: var(--ms-fg-strong);
+  }
+
+  &.primary {
+    background: var(--ms-accent);
+    border-color: var(--ms-accent);
+    color: #ffffff;
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+  }
+}
+
+.ms-select {
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ms-border);
+  background: var(--ms-bg-input);
+  color: var(--ms-fg-strong);
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+
+  &:focus {
+    border-color: var(--ms-accent);
+  }
+}
+
+.ms-dots-bg {
+  background-image: radial-gradient(color-mix(in srgb, var(--ms-fg-muted) 26%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.ms-checker-bg {
+  background-color: #1c1f26;
+  background-image:
+    linear-gradient(45deg, #272b36 25%, transparent 25%),
+    linear-gradient(-45deg, #272b36 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #272b36 75%),
+    linear-gradient(-45deg, transparent 75%, #272b36 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+:root[data-theme="light"] .ms-checker-bg {
+  background-color: #f1f5f9;
+  background-image:
+    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+}
