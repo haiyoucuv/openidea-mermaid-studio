@@ -32,6 +32,10 @@ for (const file of ["plugin.toml", "README.md", "LICENSE"]) {
   const fp = path.join(rootDir, file);
   if (fs.existsSync(fp)) archive.file(fp, { name: file });
 }
+const wasmPath = path.join(rootDir, "dist", "plugin.wasm");
+if (fs.existsSync(wasmPath)) {
+  archive.file(wasmPath, { name: "dist/plugin.wasm" });
+}
 for (const dir of ["icons", "locales", "languages", "templates", "web"]) {
   const dp = path.join(rootDir, dir);
   if (fs.existsSync(dp)) archive.directory(dp, dir);

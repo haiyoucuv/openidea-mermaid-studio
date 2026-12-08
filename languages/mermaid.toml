@@ -3,5 +3,5 @@ name = "Mermaid"
 extensions = ["mmd", "mermaid"]
 line-comment = "%%"
 indent = { tab-size = 4, insert-spaces = true }
-# Highlight strings, brackets, keywords and structure cleanly in OpenIDEA's native editor
-ui-mode = "YAML"
+# Syntax highlighting, Structure View (outline), and code folding are provided
+# natively by the bundled Mermaid WASM syntax-provider (dist/plugin.wasm).

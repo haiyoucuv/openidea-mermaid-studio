@@ -1,15 +1,17 @@
 id = "haiyoucuv.mermaid-studio"
 name = "Mermaid Studio"
-version = "0.2.0"
-description = "All-in-one offline Mermaid language & live diagram studio for OpenIDEA: native split editor for .mmd/.mermaid (with language support, file icons & templates), Markdown multi-diagram preview, right-sidebar scratchpad, hand-drawn mode, node search, direction flip, and SVG / high-res PNG export."
+version = "0.3.0"
+description = "All-in-one offline Mermaid language & live diagram studio for OpenIDEA: native WASM syntax highlighting, Structure View outline & code folding for .mmd/.mermaid, native split live preview, Markdown multi-diagram extractor, right-sidebar scratchpad, hand-drawn mode, node search, direction flip, and SVG / high-res PNG export."
 authors = ["haiyoucuv"]
 license = "MIT"
 homepage = "https://github.com/haiyoucuv/openidea-mermaid-studio"
-change-notes = "0.2.0 — Switched .mmd/.mermaid and Markdown Mermaid preview to native OpenIDEA split layout (edit in OpenIDEA's native editor on the left, live preview on the right); added Mermaid language support (%% comments, indent, file icons, New File templates), flowchart direction flip, node search highlight, and presentation mode."
+change-notes = "0.3.0 — Added dedicated Mermaid WASM syntax-provider for true native syntax highlighting (flowchart, sequence, ER, Gantt, class, state, gitGraph, pie, directives), Structure View outline (subgraphs, participants, ER entities/fields, sections), and code folding (subgraph/rect/alt/loop/opt/par/entity blocks and comments)."
 categories = ["languages", "tools"]
 icon = "icons/mermaid.svg"
 icon-dark = "icons/mermaid_dark.svg"
-engines.openidea = "^1.16"
+engines.openidea = "^1.21"
+wasm = "dist/plugin.wasm"
+activation = ["on-language:mermaid"]
 
 [[contributes.languages]]
 path = "languages/mermaid.toml"

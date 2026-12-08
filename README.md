@@ -10,7 +10,7 @@
 
 - **100% Offline Mermaid v11 Engine**: Zero external network calls, zero sensitive host permissions (`code: none` pure declarative plugin).
 - **Native OpenIDEA Split Editor (`layout = "split"`)**: Open any `.mmd` / `.mermaid` file to edit with **OpenIDEA's own native code editor on the left** (full IDE keybindings, search/replace, multi-cursor, undo/redo, Git diff) while Mermaid Studio live-renders on the right via bi-directional `document.get` / `document.onChange` / `document.replace` sync.
-- **Mermaid Language, File Icons & New File Templates**: Registers `.mmd` / `.mermaid` as a first-class OpenIDEA language (`%%` line comments, indentation rules), adds custom light/dark project-tree icons, and adds *Mermaid Flowchart / Sequence / ER Diagram* templates to the *New File* menu.
+- **Mermaid Language, Native WASM Highlighting, Outline & Folding**: Ships a dedicated zero-permission Rust → WASM `syntax-provider` for true Mermaid syntax highlighting (flowchart, sequence, ER, Gantt, class, state, gitGraph, pie, `%%{init:...}%%` directives & `%%` comments), **Structure View** outline (subgraphs, participants, ER entities/fields, sections), and **Code Folding** (`subgraph`/`rect`/`alt`/`loop`/`opt`/`par`/`entity` blocks), plus light/dark file icons and *New File* templates.
 - **Markdown Multi-Diagram Split Preview**: Right-click any `.md` / `.markdown` → *Open With → Mermaid Diagrams (Markdown)* to edit Markdown natively on the left while browsing, searching, and exporting every ```` ```mermaid ```` block on the right.
 - **Right-Sidebar Scratchpad**: Open **Mermaid Studio** from the right tool-window bar anytime to sketch diagrams with built-in split code editor and 10 templates.
 - **Interactive Preview Enhancements**:
@@ -28,7 +28,7 @@
 
 - **100% 离线运行**：内置完整 Mermaid v11，零外网依赖、零高危权限（纯声明式无 WASM）。
 - **OpenIDEA 原生左编右览 (`layout = "split"`)**：打开 `.mmd` / `.mermaid` 文件时，左侧直接使用 **OpenIDEA 自带原生代码编辑器**（完整保留多光标、查找替换、撤销栈、快捷键、Git 差异），右侧实时渲染架构图并支持双向同步。
-- **原生 Mermaid 语言支持 + 文件图标 + 新建模板**：注册 `.mmd` / `.mermaid` 语言（支持 `%%` 行注释、缩进规则）、项目树专属亮/暗色图标，以及右键 *新建文件* 中的 Flowchart / Sequence / ER 模板。
+- **原生 Mermaid 语法高亮 + 大纲视图 + 代码折叠 + 图标/模板**：内置零敏感权限 Rust → WASM 语法引擎（`syntax-provider`），精准高亮 flowchart / sequence / ER / Gantt / class / state / gitGraph / pie / `%%` 注释与指令，支持 **Structure View** 一键跳转（subgraph、participant、ER 实体/字段、section）与代码块折叠，并提供亮/暗色文件图标及新建文件模板。
 - **Markdown 多图表分屏提取**：右键任意 `.md` 文件即可左编原生 Markdown、右览并切换文档中的全部 ```` ```mermaid ```` 图表。
 - **效率增强工具**：流程图方向一键切换（`LR` / `TD` / `RL` / `BT` 并自动回写编辑器）、复杂图表节点搜索高亮、演讲/评审全屏模式（`Esc` 退出）、无限缩放平移、手绘风格、以及 `.svg` / `1x`/`2x`/`3x` 高清 `.png` 离线导出。
 - **右侧工具栏自由画板**：随时在侧边栏打开画草图，内置 10 套架构/时序/ER/甘特/思维导图模板。
